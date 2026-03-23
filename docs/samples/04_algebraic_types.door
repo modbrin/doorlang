@@ -1,0 +1,109 @@
+// 04 — Algebraic Data Types and Pattern Matching
+// Covers: struct, enum, union, match, guards, exhaustiveness, nested patterns
+
+// --- Basic struct ---
+
+struct Point {
+    let x: F64
+    let y: F64
+}
+
+// --- Enum: named constants, no payload ---
+
+enum Direction { North, South, East, West }
+
+enum Status { Active = 0, Idle = 1, Stopped = 2 }
+
+// --- Union: tagged union backed by explicit enum ---
+// Payload types must be defined separately — no inline struct definitions
+
+struct CircleData   { let radius: F64 }
+struct RectData     {
+    let width:  F64
+    let height: F64
+}
+struct TriangleData { let base: F64; let height: F64 }
+
+enum ShapeKind { Circle, Rectangle, Triangle, Dot }
+
+union Shape: ShapeKind {
+    Circle(CircleData)
+    Rectangle(RectData)
+    Triangle(TriangleData)
+    Dot                       // void variant — no payload
+}
+
+fn area(shape: Shape) -> F64 = match shape {
+    Shape.Circle(d)    => 3.14159 * d.radius * d.radius
+    Shape.Rectangle(d) => d.width * d.height
+    Shape.Triangle(d)  => 0.5 * d.base * d.height
+    Shape.Dot          => 0.0
+}
+
+fn describe(shape: Shape) -> String = match shape {
+    Shape.Circle(d) if d.radius > 10.0   => "large circle"
+    Shape.Circle(d)                      => "small circle (r=${d.radius})"
+    Shape.Rectangle(d) if d.width == d.height => "square"
+    Shape.Rectangle(d)                   => "rectangle (${d.width}x${d.height})"
+    Shape.Triangle(_)                    => "triangle"
+    Shape.Dot                            => "dot"
+}
+
+// --- Guards ---
+
+fn classify(n: Int) -> String = match n {
+    0           => "zero"
+    x if x < 0 => "negative"
+    x           => "positive"
+}
+
+// --- Nullable pattern ---
+
+fn describe_opt(opt: Int?) -> String = match opt {
+    null => "nothing"
+    0    => "zero"
+    x    => "value: ${x}"
+}
+
+// --- Recursive union — subtrees use heap pointers to avoid infinite size ---
+
+struct TreeNode<T> {
+    let value: T
+    let left:  *Tree<T>
+    let right: *Tree<T>
+}
+
+enum TreeKind { Leaf, Node }
+
+union Tree<T>: TreeKind {
+    Leaf
+    Node(TreeNode<T>)
+}
+
+fn depth<T>(tree: &Tree<T>) -> Int {
+    match tree {
+        Tree.Leaf    => return 0
+        Tree.Node(n) => {
+            let l = depth(n.left)
+            let r = depth(n.right)
+            return 1 + if l > r { l } else { r }
+        }
+    }
+}
+
+fn main() {
+    let shapes: [Shape; 4] = [
+        Shape.Circle(CircleData { radius = 5.0 }),
+        Shape.Rectangle(RectData { width = 4.0, height = 6.0 }),
+        Shape.Rectangle(RectData { width = 3.0, height = 3.0 }),
+        Shape.Dot,
+    ]
+
+    for shape in shapes {
+        println("${describe(shape)} — area: ${area(shape)}")
+    }
+
+    println(classify(-3))
+    println(classify(0))
+    println(classify(7))
+}

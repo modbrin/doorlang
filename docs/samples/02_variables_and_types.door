@@ -1,0 +1,54 @@
+// 02 — Variables, Types, and Pointers
+// Covers: let, var, type inference, explicit types, *T/*?T/&T/&?T, &x, *ptr
+
+// --- Variables ---
+
+let x = 42              // immutable binding, inferred: Int
+let pi = 3.14159        // inferred: F64
+let flag = true         // inferred: Bool
+let name: String = "Door"
+
+var counter: Int = 0
+counter += 1            // ok — var is reseatable
+
+// let counter = 0
+// counter += 1         // compile error: let binding is not reseatable
+
+// Explicit numeric types — no literal suffixes, type inferred from annotation
+let small: I32  = 42
+let large: I64  = 42
+let precise: F32 = 1.5
+
+// No implicit coercion — must be explicit
+let n: Int = 10
+let f: F64 = n.toFloat()
+
+// --- Pointers ---
+
+var value: Int = 5
+
+// &T — immutable pointer: can read, cannot write through
+let rp: &Int = &value
+let read = *rp          // ok: dereference to read
+// *rp = 10             // compile error: &Int is immutable
+
+// *T — mutable pointer: can read and write through
+let mp: *Int = &value
+*mp = 10                // ok: write through mutable pointer
+let read2 = *mp         // ok: read through mutable pointer
+
+// let/var on the binding controls reseatability, not mutation through pointer
+var rp2: &Int = &value
+rp2 = &counter          // ok: var binding can be reseated
+
+// Taking *T to a let binding is allowed — let controls binding, not memory
+let fixed: Int = 99
+let mp2: *Int = &fixed
+*mp2 = 100              // allowed — defined behavior, programmer's responsibility
+
+// --- Nullable pointers ---
+
+let maybe: *?Int = null     // nullable mutable pointer
+let safe:  &?Int = &value   // nullable immutable pointer
+
+let deref = maybe?.toString() ?: "null"

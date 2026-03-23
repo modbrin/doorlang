@@ -1,0 +1,65 @@
+// 03 — Functions
+// Covers: fn, single-expression body, named return structs, pointer params,
+//         named/default args, generics, higher-order functions
+
+// Full form
+fn add(a: Int, b: Int) -> Int {
+    return a + b
+}
+
+// Single-expression body
+fn square(n: Int) -> Int = n * n
+
+// Named return struct — anonymous struct, fields accessed by name
+// Not a tuple — no positional access
+fn min_max(a: Int, b: Int) -> (min: Int, max: Int) {
+    if a <= b {
+        return (min = a, max = b)
+    } else {
+        return (min = b, max = a)
+    }
+}
+
+fn stats(nums: &[Int]) -> (sum: Int, count: Int, avg: F64) {
+    let s = nums.fold(0) { acc, x -> acc + x }
+    let c = nums.len
+    return (sum = s, count = c, avg = s.toFloat() / c.toFloat())
+}
+
+// Pointer parameters
+fn increment(p: *Int) {
+    *p = *p + 1
+}
+
+fn read_val(p: &Int) -> Int = *p
+
+// Named and default arguments
+fn connect(host: String, port: Int = 8080, tls: Bool = false) -> String =
+    "${if tls { "https" } else { "http" }}://${host}:${port}"
+
+// Generic with interface bound
+fn largest<T: Comparable>(a: T, b: T) -> T =
+    if a > b { a } else { b }
+
+// Higher-order
+fn apply_twice(n: Int, f: (Int) -> Int) -> Int = f(f(n))
+
+fn multiplier(factor: Int) -> (Int) -> Int = { x -> x * factor }
+
+fn main() {
+    let r = min_max(7, 3)
+    println("min=${r.min} max=${r.max}")    // min=3 max=7
+
+    let s = stats(&[1, 2, 3, 4, 5])
+    println("sum=${s.sum} avg=${s.avg}")    // sum=15 avg=3.0
+
+    var n = 10
+    increment(&n)
+    println(n)                              // 11
+    println(read_val(&n))                   // 11
+
+    println(connect(host = "localhost", tls = true))
+
+    let double = multiplier(2)
+    println(apply_twice(3, double))         // 12
+}

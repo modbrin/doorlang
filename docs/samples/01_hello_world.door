@@ -1,0 +1,5 @@
+// 01 — Hello, World!
+// Covers: string interpolation, println, let
+
+let greeting = "World"
+println("Hello, ${greeting}!")

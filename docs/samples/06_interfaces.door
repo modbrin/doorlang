@@ -1,0 +1,101 @@
+// 06 — Interfaces
+// Covers: interface declaration, default impl, impl for type, bounds,
+//         dyn Interface, method collision disambiguation
+
+interface Display {
+    fn display() -> String
+}
+
+interface Measurable {
+    fn area() -> F64
+    fn is_empty() -> Bool = self.area() == 0.0    // default implementation
+}
+
+// --- Implementing interfaces ---
+
+struct Circle {
+    let radius: F64
+}
+impl Copy for Circle {}
+
+struct Rectangle {
+    let width:  F64
+    let height: F64
+}
+impl Copy for Rectangle {}
+
+impl Display for Circle {
+    fn display() -> String = "Circle(r=${self.radius})"
+}
+
+impl Display for Rectangle {
+    fn display() -> String = "Rectangle(${self.width}x${self.height})"
+}
+
+impl Measurable for Circle {
+    fn area() -> F64 = 3.14159 * self.radius * self.radius
+}
+
+impl Measurable for Rectangle {
+    fn area() -> F64 = self.width * self.height
+}
+
+// --- Interface bounds on generic functions ---
+
+fn print_info<T: Display + Measurable>(shape: T) {
+    println("${shape.display()} — area: ${shape.area()}, empty: ${shape.is_empty()}")
+}
+
+// --- Dynamic dispatch ---
+
+fn show_all(items: &[dyn Display]) {
+    for item in items { println(item.display()) }
+}
+
+// --- Method collision and disambiguation ---
+
+interface Named {
+    fn label() -> String    // returns a short label
+}
+
+interface Tagged {
+    fn label() -> String    // same name — collision if both impl'd on one type
+}
+
+struct Item {
+    let name: String
+    let tag:  String
+}
+
+impl Named for Item {
+    fn label() -> String = self.name
+}
+
+impl Tagged for Item {
+    fn label() -> String = self.tag
+}
+
+// item.label()              // compile error: ambiguous — hidden by collision
+// Must disambiguate via instance::InterfaceName.method():
+
+fn print_item(item: Item) {
+    println(item::Named.label())    // calls Named's label
+    println(item::Tagged.label())   // calls Tagged's label
+}
+
+// Intrinsic method with same name as interface method = compile error (not shown,
+// would be caught at the impl site before this code runs)
+
+fn main() {
+    let c = Circle { radius = 3.0 }
+    let r = Rectangle { width = 4.0, height = 5.0 }
+
+    print_info(c)
+    print_info(r)
+
+    let shapes: [dyn Display; 2] = [c, r]
+    show_all(shapes)
+
+    let item = Item { name = "widget", tag = "W-001" }
+    print_item(item)
+}

@@ -1,0 +1,78 @@
+// 05 — Null Safety and Result<T, E>
+// Covers: T?, null, ?:, ?., match on null, Result, Ok, Err, ? propagation
+
+// --- Nullable types ---
+
+fn find_user(id: Int) -> StringView? {
+    if id == 1 { return "Alice" }
+    if id == 2 { return "Bob" }
+    return null
+}
+
+fn greet(id: Int) -> String {
+    let name: StringView? = find_user(id)
+    let display = name ?: "Guest"          // Elvis: default if null — both StringView
+    let upper: String? = name?.toUpper()   // safe call: toUpper allocates → String?
+    return "Hello, ${display}! (${upper ?: "n/a"})"
+}
+
+// Matching on nullable
+fn describe_user(id: Int) -> StringView {
+    var result: StringView = ""
+    match find_user(id) {
+        null => result = "no user found"
+        name => result = name
+    }
+    return result
+}
+
+// --- Result<T, E> ---
+
+struct InvalidCharData {
+    let ch:  Char
+    let pos: Int
+}
+
+enum ParseErrorKind { EmptyInput, InvalidChar, Overflow }
+
+union ParseError: ParseErrorKind {
+    EmptyInput
+    InvalidChar(InvalidCharData)
+    Overflow
+}
+
+fn parse_int(s: StringView) -> Result<Int, ParseError> {
+    if s.isEmpty() { return Err(ParseError.EmptyInput) }
+    var i = 0
+    for ch in s.chars() {
+        if !ch.isDigit() {
+            return Err(ParseError.InvalidChar(InvalidCharData { ch = ch, pos = i }))
+        }
+        i += 1
+    }
+    return Ok(s.toInt())
+}
+
+// ? propagates Err early, unwraps Ok
+fn double_input(s: StringView) -> Result<Int, ParseError> {
+    let n = parse_int(s)?
+    return Ok(n * 2)
+}
+
+fn handle(input: StringView) {
+    match double_input(input) {
+        Ok(n)                          => println("Result: ${n}")
+        Err(ParseError.EmptyInput)     => println("Error: empty input")
+        Err(ParseError.InvalidChar(d)) => println("Error: '${d.ch}' at ${d.pos}")
+        Err(ParseError.Overflow)       => println("Error: overflow")
+    }
+}
+
+fn main() {
+    println(greet(1))       // Hello, Alice! (ALICE)
+    println(greet(99))      // Hello, Guest! (n/a)
+
+    handle("42")            // Result: 84
+    handle("")              // Error: empty input
+    handle("12x4")          // Error: 'x' at 2
+}
